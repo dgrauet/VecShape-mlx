@@ -30,6 +30,26 @@ mesh.save_obj("output.obj")
 
 `from_pretrained` also accepts a local model directory. The pipeline uses BiRefNet to segment RGB images and uses the supplied alpha channel for RGBA images. Adjust `num_latents` to choose the latent count. Mesh simplification is disabled by default.
 
+## Apple Silicon (MLX)
+
+This fork adds an MLX port for Apple-Silicon Macs, next to the PyTorch code (`*_mlx.py` files, upstream files untouched). It needs neither PyTorch, CUDA nor flash-attn.
+
+```bash
+pip install -r requirements_mlx.txt
+```
+
+```python
+from vecshape.pipeline_mlx import VecShapePipeline
+
+pipeline = VecShapePipeline.from_pretrained()  # dgrauet/vecshape-mlx
+mesh = pipeline(image="input.png", seed=0)
+mesh.save_obj("output.obj")
+```
+
+`from_pretrained` also accepts a local directory (the MLX pack or the upstream layout), and `VECSHAPE_MLX_WEIGHTS_DIR` overrides the default. The arguments of the call are those of the reference pipeline. A seed does not reproduce the mesh PyTorch generates from the same seed. To use the package from another project without the PyTorch dependencies of `setup.py`: `pip install --no-deps git+https://github.com/dgrauet/VecShape-mlx.git`.
+
+[MLX.md](MLX.md) lists every difference from the reference and what was measured against it.
+
 ## Acknowledgements
 
 We thank [3DShape2VecSet](https://github.com/1zb/3DShape2VecSet), [Hunyuan3D-2.1](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1), and [FlashVDM](https://github.com/Tencent-Hunyuan/FlashVDM) for sharing their work.

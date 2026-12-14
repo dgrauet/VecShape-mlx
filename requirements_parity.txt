@@ -1,0 +1,7 @@
+# Development only: runs the unmodified PyTorch reference on the CPU next to the MLX port
+# (tests/parity). `pip install -r requirements_mlx.txt -r requirements_parity.txt`.
+torch>=2.5
+torchvision>=0.20
+transformers>=4.56
+scipy
+pytest
