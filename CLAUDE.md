@@ -17,6 +17,7 @@ Fork of [DreamTechAI/VecShape](https://github.com/DreamTechAI/VecShape) adding n
 - `flash_attn_func` → `mx.fast.scaled_dot_product_attention` (`vecset_dit_mlx.flash_attn_func`).
 - DINOv2 (`mlx_vlm.models.dinov2`), the antialiased resize and BiRefNet are **reused from mlx-vlm**, reading the original Hugging Face checkpoints; do not re-port them.
 - The grid bookkeeping of `mesh_mlx.py` is numpy; only the field queries run in MLX.
+- `low_ram` (`checkpoint_mlx.BlockStreamer`) streams the DiT blocks from the disk. It must never change the output: `tests/test_low_ram_mlx.py` asserts bit-identical forwards.
 
 ## Weights
 

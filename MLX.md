@@ -50,6 +50,10 @@ The reference runs the encoder, the denoiser, the decoder and the field under `t
 - `mx.eval` after each DiT block, each sampling step and each batch of field queries (lazy graph, Metal command-buffer budget).
 - No device moves: `VecShapePipeline.to()` is a no-op, the models are not offloaded between phases, and `_active` has no counterpart.
 
+**Low-RAM mode**
+
+`VecShapePipeline.from_pretrained(..., low_ram=True)` has no counterpart in the reference. It changes where the weights live, not the arithmetic: `checkpoint_mlx.BlockStreamer` gives each DiT block new lazy weights as soon as its output is evaluated, so the block is freed and read again from the disk at the next forward; the allocator's buffer cache is bounded to 2 GB; the image encoder and the background remover are dropped once the image is encoded and loaded again for the next image.
+
 **Weights and models**
 
 - The default model is the mlx-forge pack (`<component>.safetensors` + `<component>_config.json` at the root); the upstream layout loads too.
@@ -110,3 +114,5 @@ The grid in float16 was also compared with the reference under `torch.autocast("
 ## Performance
 
 M2 Pro, 32 GB, MLX 0.32.5, float16 pack, production settings: 18.7 s per sampling step (15.5 min for 50), 19 min for the whole call including decoding and the 505³ grid, MLX peak memory 18.0 GB. The float32 mode of the gate script needs about 32 GB and swaps on this machine.
+
+Low-RAM mode, same machine and settings, measured inside the Direct3D-V3 MLX pipeline on `assets/input_imgs/54.jpg` of that repository (process footprint sampled every 10 s, short spikes missed): 4.1 GB instead of 13.0 GB during sampling, 11.0 GB instead of 25.6 GB during the grid queries and meshing, at the same 18.7 s per step. The final Direct3D-V3 mesh of the two runs is identical, bit for bit. `tests/test_low_ram_mlx.py` asserts bit-identical DiT forwards on a small random model. Not measured: the coarse mesh compared on its own, other images, a machine with less memory.
