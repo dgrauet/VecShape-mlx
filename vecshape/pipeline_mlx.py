@@ -20,6 +20,8 @@ from .utils.mesh_mlx import Mesh, SurfaceGrid
 DEFAULT_MODEL_ID = "dgrauet/vecshape-mlx"
 # MLX: the dtype of the reference's torch.autocast("cuda", torch.float16).
 AUTOCAST_DTYPE = mx.float16
+# MLX: bound on the allocator's buffer cache in low-RAM mode.
+CACHE_LIMIT = 2 * 2**30
 
 
 class Generator:
@@ -40,13 +42,16 @@ class Generator:
 
 
 class VecShapePipeline:
-    def __init__(self, repo, *, revision, local_files_only, dtype=AUTOCAST_DTYPE):
+    def __init__(self, repo, *, revision, local_files_only, dtype=AUTOCAST_DTYPE, low_ram=False):
         local = Path(repo).expanduser()
         self.repo = local if local.is_dir() else str(repo)
         self.revision = revision
         self.local_files_only = local_files_only or constants.HF_HUB_OFFLINE
         # MLX: no autocast context; the autocast dtype is a property of the pipeline.
         self.dtype = dtype
+        # MLX: no counterpart in the reference. Streams the DiT blocks from the disk, bounds the buffer
+        # cache and drops the image models once the image is encoded. The arithmetic is unchanged.
+        self.low_ram = low_ram
         try:
             config = self._read_config("config.json")
         except (FileNotFoundError, EntryNotFoundError):
@@ -62,7 +67,8 @@ class VecShapePipeline:
         vae = self._read_config(files[vae_dir][0])
         # Linear weights in the autocast dtype, normalization weights in FP32 (as the reference casts them).
         self.dit = load_model(
-            VecSetDiT, self._read_config(files[dit_dir][0]), self._model_file(files[dit_dir][1]), dtype
+            VecSetDiT, self._read_config(files[dit_dir][0]), self._model_file(files[dit_dir][1]), dtype,
+            low_ram=low_ram,
         )
         # MLX: the reference keeps the decoder in FP32 and lets autocast cast its Linear weights on
         # every call; they are cast once here.
@@ -78,12 +84,14 @@ class VecShapePipeline:
     @classmethod
     def from_pretrained(
         cls, pretrained_model_name_or_path=None, *, revision=None,
-        local_files_only=False,
+        local_files_only=False, low_ram=False,
     ):
         """Load from a Hugging Face model ID or a directory with per-component safetensors."""
         if pretrained_model_name_or_path is None:
             pretrained_model_name_or_path = environ.get("VECSHAPE_MLX_WEIGHTS_DIR", DEFAULT_MODEL_ID)
-        return cls(pretrained_model_name_or_path, revision=revision, local_files_only=local_files_only)
+        return cls(
+            pretrained_model_name_or_path, revision=revision, local_files_only=local_files_only, low_ram=low_ram
+        )
 
     def _model_file(self, filename):
         if isinstance(self.repo, Path):
@@ -122,6 +130,8 @@ class VecShapePipeline:
             raise ValueError("num_inference_steps must be positive")
         if target_faces is not None and (not isinstance(target_faces, int) or target_faces < 10000):
             raise ValueError("target_faces must be an integer of at least 10000")
+        if self.low_ram:
+            mx.set_cache_limit(CACHE_LIMIT)
         if self.image_encoder is None:
             self.image_encoder = DINOv2FeatureExtractor(
                 self.vision["model"], self.vision.get("revision"), self.vision["image_size"], self.local_files_only,
@@ -133,6 +143,10 @@ class VecShapePipeline:
                 generator.manual_seed(seed)
         pixels = prepare_image(image, self.vision, self.remove_background)
         cond = self.image_encoder(pixels)
+        if self.low_ram:
+            # MLX: the image models are loaded again for the next image.
+            self.image_encoder = self._remover = None
+            mx.clear_cache()
         shape = (1, num_latents, self.dit.latent_dim)
         latents = generator.randn(shape, mx.float32)
         latents = sample_velocity(

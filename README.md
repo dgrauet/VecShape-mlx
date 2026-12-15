@@ -46,7 +46,7 @@ mesh = pipeline(image="input.png", seed=0)
 mesh.save_obj("output.obj")
 ```
 
-`from_pretrained` also accepts a local directory (the MLX pack or the upstream layout), and `VECSHAPE_MLX_WEIGHTS_DIR` overrides the default. The arguments of the call are those of the reference pipeline. A seed does not reproduce the mesh PyTorch generates from the same seed. To use the package from another project without the PyTorch dependencies of `setup.py`: `pip install --no-deps git+https://github.com/dgrauet/VecShape-mlx.git`.
+`from_pretrained` also accepts a local directory (the MLX pack or the upstream layout), and `VECSHAPE_MLX_WEIGHTS_DIR` overrides the default. The arguments of the call are those of the reference pipeline. `from_pretrained(..., low_ram=True)` streams the DiT blocks from the disk and bounds the buffer cache: same result, a third of the memory during sampling. A seed does not reproduce the mesh PyTorch generates from the same seed. To use the package from another project without the PyTorch dependencies of `setup.py`: `pip install --no-deps git+https://github.com/dgrauet/VecShape-mlx.git`.
 
 [MLX.md](MLX.md) lists every difference from the reference and what was measured against it.
 

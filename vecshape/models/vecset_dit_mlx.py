@@ -171,6 +171,8 @@ class VecSetDiT(nn.Module):
         ]
         self.output_norm = LayerNorm(width, eps=norm_eps)
         self.out_proj = Linear(width, latent_dim)
+        # MLX: set by the loader in low-RAM mode (checkpoint_mlx.BlockStreamer).
+        self._streamer = None
 
     def __call__(self, x, time, condition):
         t = self.t_embedder(time)
@@ -181,6 +183,9 @@ class VecSetDiT(nn.Module):
             x = layer(x, condition, skip_value=skip_value)
             # MLX: evaluate block by block (lazy graph, Metal command-buffer budget).
             mx.eval(x)
+            # MLX: low-RAM mode frees the weights of the block; they are read again at the next forward.
+            if self._streamer is not None:
+                self._streamer.release(index)
             if index < self.midpoint:
                 skip_value_list.append(x)
         return self.out_proj(self.output_norm(x)[:, 1:])
