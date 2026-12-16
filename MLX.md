@@ -16,7 +16,7 @@ The MLX port mirrors the PyTorch reference file by file: every `*_mlx.py` sits n
 | `transformers.Dinov2Model` | mlx-vlm `mlx_vlm.models.dinov2.Model` | transformers class, random weights; released weights in the gate |
 | torchvision `resize(antialias=True)` | mlx-vlm `resize_bilinear_nhwc(antialias=True)` | reference class |
 | `vecshape/utils/image.py` `prepare_image` | `image_mlx.py` (same cv2 / PIL calls) | reference function, exact |
-| `vecshape/utils/image.py` `BackgroundRemover` (BiRefNet, remote code) | `image_mlx.py` over mlx-vlm `BiRefNet` | not compared here (see Not verified) |
+| `vecshape/utils/image.py` `BackgroundRemover` (BiRefNet, remote code) | `image_mlx.py` over mlx-vlm `BiRefNet` | reference class in float32, 3 images (see Not verified) |
 | `vecshape/utils/mesh.py` `SurfaceGrid`, `Mesh` | `mesh_mlx.py` (numpy bookkeeping, MLX field queries) | reference class |
 
 ## Deviations from the reference
@@ -107,7 +107,7 @@ The grid in float16 was also compared with the reference under `torch.autocast("
 
 - The reference on CUDA in float16 (its production device and dtype), and `flash_attn` itself.
 - The float16 grid against the reference's float16 at the production resolution (505³): 253³ only. The float16 denoiser against the reference in float16: compared with the float32 reference only.
-- `BackgroundRemover`: no comparison was run in this repository (the same mlx-vlm BiRefNet was compared in Direct3D-V3-mlx, alpha within 1/255 on 3 images against the float32 reference). The gate starts from an RGBA cut-out.
+- `BackgroundRemover` against the reference under its float16 autocast. Against the reference in float32 on the CPU, on `54.jpg`, `69.webp` and `75.jpg` of Direct3D-V3: RGB identical, alpha within 1/255, less than 0.3% of the pixels differing. The gate itself starts from an RGBA cut-out.
 - One image, one noise draw. `num_latents` other than 4096, guidance 0 at production size, `target_faces` (the same `pyfqmr` call on both sides).
 - CUDA's order of equal labels in `labels.sort()` and exact ties in `topk`.
 
@@ -115,4 +115,4 @@ The grid in float16 was also compared with the reference under `torch.autocast("
 
 M2 Pro, 32 GB, MLX 0.32.5, float16 pack, production settings: 18.7 s per sampling step (15.5 min for 50), 19 min for the whole call including decoding and the 505³ grid, MLX peak memory 18.0 GB. The float32 mode of the gate script needs about 32 GB and swaps on this machine.
 
-Low-RAM mode, same machine and settings, measured inside the Direct3D-V3 MLX pipeline on `assets/input_imgs/54.jpg` of that repository (process footprint sampled every 10 s, short spikes missed): 4.1 GB instead of 13.0 GB during sampling, 11.0 GB instead of 25.6 GB during the grid queries and meshing, at the same 18.7 s per step. The final Direct3D-V3 mesh of the two runs is identical, bit for bit. `tests/test_low_ram_mlx.py` asserts bit-identical DiT forwards on a small random model. Not measured: the coarse mesh compared on its own, other images, a machine with less memory.
+Low-RAM mode, same machine and settings, measured inside the Direct3D-V3 MLX pipeline on `assets/input_imgs/54.jpg` of that repository (process footprint sampled every 10 s, short spikes missed): 4.1 GB instead of 13.0 GB during sampling, 11.0 GB instead of 25.6 GB during the grid queries and meshing, at the same 18.7 s per step. The final Direct3D-V3 mesh of the two runs is identical, bit for bit. `tests/test_low_ram_mlx.py` asserts bit-identical DiT forwards on a small random model. Not measured: the coarse mesh compared on its own, a machine with less memory.
