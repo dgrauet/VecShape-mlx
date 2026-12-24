@@ -12,3 +12,11 @@ dist/
 .venv/
 .pytest_cache/
 .ruff_cache/
+
+# macOS
+.DS_Store
+
+# Track the architecture decision records; everything else under docs/ stays ignored
+!/docs/
+/docs/*
+!/docs/adr/

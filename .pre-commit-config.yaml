@@ -1,0 +1,26 @@
+# gitleaks covers the whole repository. The hooks that rewrite files only see the
+# files of the MLX port: upstream files must stay identical to the reference.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        files: &port_files |
+          (?x)^(
+            .*_mlx\.py|
+            tests/.*|
+            conftest\.py|
+            requirements_(mlx|parity)\.txt|
+            (AGENTS|CHANGELOG|MLX)\.md|
+            docs/adr/.*|
+            \.github/.*|
+            \.intendant\.toml|
+            \.pre-commit-config\.yaml
+          )$
+      - id: end-of-file-fixer
+        files: *port_files
+      - id: check-yaml
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks

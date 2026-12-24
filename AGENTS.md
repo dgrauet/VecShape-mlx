@@ -33,12 +33,13 @@ Fork of [DreamTechAI/VecShape](https://github.com/DreamTechAI/VecShape) adding n
 - `.venv` is a uv-managed Python 3.12 env (`uv pip install --python .venv/bin/python -r requirements_mlx.txt -r requirements_parity.txt`); it has no pip.
 - `tests/parity/_reference.py` runs the **unmodified reference** on the CPU in float32 with a `flash_attn` stand-in. Expected values are never derived by hand.
 - `tests/parity/compare_pipeline_pytorch.py` is the pipeline gate (same image, same injected noise, every denoiser forward, the volume and the mesh recorded). Needs the weights and ~25 GB of RAM; run manually. Results live in `MLX.md`.
-- The upstream `.gitignore` ignores `/docs/`, hence `MLX.md` at the root.
+- The upstream `.gitignore` ignores `/docs/`, hence `MLX.md` at the root. Only `docs/adr/` is tracked.
 
 ## Workflow
 
 - Commit messages follow Conventional Commits. All repo content is written in English.
 - `upstream` remote is fetch-only (push URL disabled).
+- Run `pre-commit install` once per clone, otherwise the secret scan does not run at commit time. gitleaks covers every file; the whitespace hooks only see the port files (`files` pattern in `.pre-commit-config.yaml`), so extend the pattern when a port file has a new kind of path.
 
 ## CI and the macOS runner budget
 
