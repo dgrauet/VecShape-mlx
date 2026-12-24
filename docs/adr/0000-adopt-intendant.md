@@ -6,8 +6,8 @@
 
 ## Context
 
-This repository is an iso-upstream fork: the upstream PyTorch files are never modified, and the
-MLX port lives next to them. Its conventions (CI, commit messages, secret scan, decision
+This repository is an iso-upstream fork: the MLX port lives in files next to the upstream ones,
+which stay unmodified apart from the few exceptions listed in `AGENTS.md`. Its conventions (CI, commit messages, secret scan, decision
 records) were implicit, or written only in `AGENTS.md`, and nothing checked them.
 
 [intendant](https://github.com/dgrauet/intendant) provides a handbook of rules and an auditor
@@ -22,7 +22,7 @@ that reports the gaps.
 - Mode: `advisory`. Findings are reported and block nothing.
 - An exemption is allowed only when it follows from the nature of the fork, and it carries its
   reason. Other gaps stay visible in the audit until they are fixed.
-- Rules never justify a change to an upstream file. The pre-commit hooks that rewrite files are
+- Rules never justify a change to an upstream file, except entries appended to `.gitignore`. The pre-commit hooks that rewrite files are
   therefore limited to the files of the port, while gitleaks covers the whole repository.
 - Later ADRs are numbered from 0001.
 
