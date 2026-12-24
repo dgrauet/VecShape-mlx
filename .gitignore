@@ -12,3 +12,6 @@ dist/
 .venv/
 .pytest_cache/
 .ruff_cache/
+
+# macOS
+.DS_Store
